@@ -1,0 +1,79 @@
+<?php
+session_start();
+
+// Proses login untuk admin
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $username = $_POST['username'];
+    $password = $_POST['password'];
+     
+    // Koneksi database
+    $conn = new mysqli("localhost", "root", "", "resep_db");
+
+    if ($conn->connect_error) {
+        die("Koneksi gagal: " . $conn->connect_error);
+    }
+
+    // Siapkan dan jalankan query untuk memeriksa username
+    $stmt = $conn->prepare("SELECT id_admin, password FROM admins WHERE username = ?");
+    $stmt->bind_param("s", $username);
+    $stmt->execute();
+    $stmt->store_result();
+    $stmt->bind_result($id_admin, $hashed_password);
+
+    // Jika username ditemukan
+    if ($stmt->num_rows > 0) {
+        $stmt->fetch();
+        // Verifikasi password
+        if (password_verify($password, $hashed_password)) {
+            // Simpan session untuk login admin
+            $_SESSION['id_admin'] = $id_admin;
+            $_SESSION['username_admin'] = $username;
+            header("Location: admin_index.php"); // Redirect ke halaman admin
+            exit;
+        } else {
+            $error_message = "Username atau password salah!";
+        }
+     
+    }
+
+    // Tutup koneksi
+    $stmt->close();
+    $conn->close();
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+</head>
+<body style="background-image: url('bgmknn.jpeg'); background-size: cover;">
+    <div class="container d-flex justify-content-center align-items-center vh-100">
+        <div class="card shadow-sm p-4" style="width: 100%; max-width: 400px;background-color: rgba(102, 51, 0, 0.8); color: white;">
+            <h3 class="text-center mb-4">Login Admin</h3>
+            <?php if (!empty($error_message)): ?>
+                <div class="alert alert-danger" role="alert">
+                    <?php echo $error_message; ?>
+                </div>
+            <?php endif; ?>
+            <form method="POST" action="">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" class="form-control" id="username" name="username" placeholder="Masukkan username" required>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Masukkan password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" style="background-color: #669900; border: 2px solid black;">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
